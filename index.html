@@ -490,6 +490,10 @@
           </button>
 
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="detailReopenEpisodeBtn" class="hidden btn-3d-amber inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold">
+              <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+              <span>Tập lại đợt mới</span>
+            </button>
             <button type="button" id="detailAddSessionBtn" class="btn-3d-teal inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold">
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
               <span>Ghi nhận buổi tập</span>
@@ -525,6 +529,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <h2 id="detailName" class="text-base sm:text-lg font-extrabold text-slate-900">—</h2>
                 <span id="detailCode" class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">—</span>
+                <span id="detailEpisodeBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">Đợt 1</span>
                 <span id="detailStatusBadge"></span>
               </div>
               <div id="detailDemographics" class="text-xs text-slate-500 mt-0.5">—</div>
@@ -613,6 +618,15 @@
               <div class="text-xs font-bold text-sky-800 uppercase tracking-wide">Triệu chứng khi tiếp nhận</div>
               <div id="detailSymptoms" class="text-sm text-slate-800 leading-relaxed mt-0.5">—</div>
             </div>
+          </div>
+
+          <!-- Lịch sử các đợt tập trước (nếu có) -->
+          <div id="detailPastEpisodesBox" class="hidden px-4 sm:px-5 py-3 bg-indigo-50/50 border-b border-indigo-100">
+            <div class="text-xs font-bold text-indigo-800 uppercase tracking-wide flex items-center gap-1.5 mb-2">
+              <i data-lucide="history" class="w-3.5 h-3.5"></i>
+              <span>Lịch sử các đợt tập trước</span>
+            </div>
+            <div id="detailPastEpisodesList" class="space-y-1.5"></div>
           </div>
 
           <div id="detailSessionList" class="divide-y divide-slate-100"></div>
@@ -1018,6 +1032,53 @@
         </div>
       </div>
     </div>
+
+    <!-- Modal 7: Reopen New Rehab Episode -->
+    <div id="reopenModal" class="hidden card-3d rounded-2xl w-full max-w-lg overflow-hidden fade-in my-auto">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-amber-50/70">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shadow-sm">
+            <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <h3 id="reopenModalTitle" class="text-base font-extrabold text-slate-900">Tập lại đợt mới</h3>
+            <p id="reopenModalPatientName" class="text-xs text-amber-800 font-semibold">—</p>
+          </div>
+        </div>
+        <button type="button" class="close-modal-btn p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="reopenForm" class="p-5 space-y-3.5">
+        <input type="hidden" id="rmPatientId" />
+        <div id="reopenPrevSummary" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed"></div>
+
+        <div>
+          <label for="rmAdmitDate" class="block text-xs font-bold text-slate-700 mb-1">Ngày nhập đợt mới <span class="text-rose-500">*</span></label>
+          <input type="date" id="rmAdmitDate" required class="input-3d w-full px-3.5 py-2 rounded-xl text-sm" />
+        </div>
+
+        <div>
+          <label for="rmDiagnosis" class="block text-xs font-bold text-slate-700 mb-1">Chẩn đoán đợt mới <span class="text-rose-500">*</span></label>
+          <textarea id="rmDiagnosis" rows="2" required class="input-3d w-full px-3.5 py-2 rounded-xl text-sm"></textarea>
+        </div>
+
+        <div>
+          <label for="rmSymptoms" class="block text-xs font-bold text-slate-700 mb-1">Triệu chứng khi quay lại tập <span class="text-rose-500">*</span></label>
+          <textarea id="rmSymptoms" rows="2" required class="input-3d w-full px-3.5 py-2 rounded-xl text-sm"></textarea>
+        </div>
+
+        <div>
+          <label for="rmNote" class="block text-xs font-bold text-slate-700 mb-1">Ghi chú chuyển đợt (không bắt buộc)</label>
+          <input type="text" id="rmNote" placeholder="Ví dụ: Tái khám đau lại, chỉ định tập phục hồi bổ sung..." class="input-3d w-full px-3.5 py-2 rounded-xl text-sm" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" class="close-modal-btn btn-3d-white px-4 py-2 rounded-xl text-sm font-semibold">Hủy</button>
+          <button type="submit" class="btn-3d-teal px-4 py-2 rounded-xl text-sm font-bold">Bắt đầu đợt tập mới</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- Toast Notification Container -->
@@ -1221,9 +1282,16 @@
               ? (Array.isArray(s.techniques) ? s.techniques : Object.values(s.techniques))
               : []
           }));
+          const compDate = p.completedDate || '';
+          const normalizedStatus = (compDate && (!p.status || p.status === 'active')) ? 'completed' : (p.status || 'active');
+          const rawEpisodes = p.episodes
+            ? (Array.isArray(p.episodes) ? p.episodes : Object.values(p.episodes))
+            : [];
           return {
             ...p,
-            completedDate: p.completedDate || '',
+            status: normalizedStatus,
+            completedDate: compDate,
+            episodes: rawEpisodes.filter(Boolean),
             sessions
           };
         });
@@ -1708,7 +1776,10 @@
               <td class="py-1.5 px-1.5 text-center text-xs font-bold text-slate-500">${idx + 1}</td>
               <td class="py-1.5 px-2.5 whitespace-nowrap">
                 <div class="font-bold text-slate-900 hover:text-teal-700 leading-tight">${escapeHtml(p.name)}</div>
-                <div class="text-[10px] text-slate-500 font-mono leading-tight">${escapeHtml(p.id)}</div>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <span class="text-[10px] text-slate-500 font-mono leading-tight">${escapeHtml(p.id)}</span>
+                  ${(p.episodes && p.episodes.length > 0) ? `<span class="text-[10px] font-bold px-1.5 py-0 rounded bg-sky-50 text-sky-700 border border-sky-200 leading-tight">Đợt ${p.episodes.length + 1}</span>` : ''}
+                </div>
               </td>
               <td class="py-1.5 px-1.5 text-center whitespace-nowrap text-xs font-semibold text-slate-700">
                 ${p.birthYear ? escapeHtml(p.birthYear) : '—'}
@@ -1803,9 +1874,45 @@
         const totalTurns = sessions.reduce((sum, s) => sum + (s.techniques ? s.techniques.length : 0), 0);
         const st = STATUS_META[p.status] || STATUS_META.active;
 
+        const episodes = p.episodes || [];
+        const currentEpNum = episodes.length + 1;
         document.getElementById('detailName').textContent = p.name;
         document.getElementById('detailCode').textContent = p.id;
+        const epBadge = document.getElementById('detailEpisodeBadge');
+        if (episodes.length > 0) {
+          epBadge.textContent = `Đợt ${currentEpNum}`;
+          epBadge.classList.remove('hidden');
+        } else {
+          epBadge.classList.add('hidden');
+        }
         document.getElementById('detailStatusBadge').innerHTML = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-semibold ${st.cls}">${st.label}</span>`;
+
+        const reopenBtn = document.getElementById('detailReopenEpisodeBtn');
+        if (p.status === 'completed' || p.completedDate) {
+          reopenBtn.classList.remove('hidden');
+        } else {
+          reopenBtn.classList.add('hidden');
+        }
+
+        const pastBox = document.getElementById('detailPastEpisodesBox');
+        const pastList = document.getElementById('detailPastEpisodesList');
+        if (episodes.length > 0) {
+          pastBox.classList.remove('hidden');
+          pastList.innerHTML = [...episodes].reverse().map(ep => `
+            <div class="bg-white rounded-xl px-3 py-2 border border-indigo-200/70 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+              <div>
+                <span class="font-extrabold text-indigo-700">Đợt ${ep.episodeNumber || 1}:</span>
+                <span class="font-semibold text-slate-800">${formatDateVN(ep.admitDate)} → ${formatDateVN(ep.completedDate)}</span>
+                <span class="text-slate-500">• ${escapeHtml(ep.diagnosis || '')}</span>
+                ${ep.note ? `<div class="text-[11px] text-slate-500 mt-0.5">Ghi chú: ${escapeHtml(ep.note)}</div>` : ''}
+              </div>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100 shrink-0 self-start sm:self-center">Đã hoàn thành</span>
+            </div>
+          `).join('');
+        } else {
+          pastBox.classList.add('hidden');
+          pastList.innerHTML = '';
+        }
 
         const agePart = p.birthYear ? `Năm sinh ${p.birthYear} (${new Date().getFullYear() - p.birthYear} tuổi)` : 'Chưa rõ năm sinh';
         document.getElementById('detailDemographics').textContent = `${p.gender || '—'} • ${agePart}`;
@@ -2025,7 +2132,7 @@
       // Modal Helpers
       function openModal(modalId) {
         document.getElementById('modalBackdrop').classList.remove('hidden');
-        ['patientModal', 'sessionModal', 'confirmModal', 'dataModal', 'printPreviewModal', 'adminModal'].forEach(id => {
+        ['patientModal', 'sessionModal', 'confirmModal', 'dataModal', 'printPreviewModal', 'adminModal', 'reopenModal'].forEach(id => {
           document.getElementById(id).classList.toggle('hidden', id !== modalId);
         });
         lucide.createIcons();
@@ -2107,6 +2214,25 @@
         `).join('');
 
         openModal('sessionModal');
+      }
+
+      function openReopenModal(patientId) {
+        const p = state.patients.find(item => item.id === patientId);
+        if (!p) return;
+        const prevEpNum = (p.episodes || []).length + 1;
+        const nextEpNum = prevEpNum + 1;
+
+        document.getElementById('rmPatientId').value = p.id;
+        document.getElementById('reopenModalTitle').textContent = `Tập lại đợt mới (Đợt ${nextEpNum})`;
+        document.getElementById('reopenModalPatientName').textContent = `${p.name} (${p.id})`;
+        document.getElementById('reopenPrevSummary').innerHTML =
+          `<strong>Đợt ${prevEpNum} sẽ được lưu vào lịch sử:</strong> Nhập <strong>${formatDateVN(p.admitDate)}</strong> → Hoàn thành <strong>${formatDateVN(p.completedDate || getTodayStr())}</strong>.<br/>Chẩn đoán đợt ${prevEpNum}: ${escapeHtml(p.diagnosis || '—')}`;
+        document.getElementById('rmAdmitDate').value = getTodayStr();
+        document.getElementById('rmDiagnosis').value = p.diagnosis || '';
+        document.getElementById('rmSymptoms').value = p.symptoms || '';
+        document.getElementById('rmNote').value = '';
+
+        openModal('reopenModal');
       }
 
       function openConfirm(title, message, onConfirm) {
@@ -2282,7 +2408,8 @@
               <div><strong>Nhà:</strong> ${escapeHtml(String(p.area || '').replace(/^nhà\s*/i, '').trim() || '—')} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Ngày tháng nhập:</strong> ${formatDateVN(p.admitDate)} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Ngày hoàn thành:</strong> ${p.completedDate ? formatDateVN(p.completedDate) : '—'}</div>
               <div><strong>Chẩn đoán ban đầu:</strong> ${escapeHtml(p.diagnosis || '—')}</div>
               <div><strong>Triệu chứng:</strong> ${escapeHtml(p.symptoms || '—')}</div>
-              <div><strong>Tổng kết:</strong> ${sessions.length} buổi tập • ${totalTurns} lượt kỹ thuật</div>
+              <div><strong>Tổng kết:</strong> ${sessions.length} buổi tập • ${totalTurns} lượt kỹ thuật${(p.episodes && p.episodes.length > 0) ? ` (Đang ở Đợt ${p.episodes.length + 1})` : ''}</div>
+              ${(p.episodes && p.episodes.length > 0) ? `<div style="margin-top:4px; font-size:12px;"><strong>Các đợt tập trước:</strong> ${p.episodes.map(ep => `Đợt ${ep.episodeNumber || 1} (${formatDateVN(ep.admitDate)} – ${formatDateVN(ep.completedDate)}: ${escapeHtml(ep.diagnosis || '')})`).join('; ')}</div>` : ''}
             </div>
 
             <table style="width:100%; border-collapse:collapse;">
@@ -2531,6 +2658,44 @@
         });
 
         // Detail View Actions
+        document.getElementById('detailReopenEpisodeBtn').addEventListener('click', () => {
+          if (state.selectedPatientId) openReopenModal(state.selectedPatientId);
+        });
+        document.getElementById('reopenForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const pid = document.getElementById('rmPatientId').value;
+          const newAdmitDate = document.getElementById('rmAdmitDate').value;
+          const newDiagnosis = document.getElementById('rmDiagnosis').value.trim();
+          const newSymptoms = document.getElementById('rmSymptoms').value.trim();
+          const note = document.getElementById('rmNote').value.trim();
+          if (!newAdmitDate || !newDiagnosis || !newSymptoms) return;
+
+          const p = state.patients.find(item => item.id === pid);
+          if (!p) return;
+          if (!Array.isArray(p.episodes)) p.episodes = [];
+
+          const prevEpNum = p.episodes.length + 1;
+          p.episodes.push({
+            episodeNumber: prevEpNum,
+            admitDate: p.admitDate || '',
+            completedDate: p.completedDate || getTodayStr(),
+            diagnosis: p.diagnosis || '',
+            symptoms: p.symptoms || '',
+            note
+          });
+
+          p.admitDate = newAdmitDate;
+          p.completedDate = '';
+          p.status = 'active';
+          p.diagnosis = newDiagnosis;
+          p.symptoms = newSymptoms;
+
+          saveData();
+          closeAllModals();
+          renderPatientDetail();
+          showToast(`Đã mở Đợt ${prevEpNum + 1} cho bệnh nhân ${p.name}`);
+        });
+
         document.getElementById('detailAddSessionBtn').addEventListener('click', () => {
           if (state.selectedPatientId) openSessionModal(state.selectedPatientId, null);
         });
@@ -2597,11 +2762,22 @@
           }
         });
 
-        // Auto-fill Ngày hoàn thành when status changes to Kết thúc
+        // Bidirectional sync between Trạng thái and Ngày hoàn thành
         document.getElementById('pmStatus').addEventListener('change', (e) => {
           const compInput = document.getElementById('pmCompletedDate');
           if (e.target.value === 'completed' && !compInput.value) {
             compInput.value = getTodayStr();
+          } else if (e.target.value === 'active') {
+            compInput.value = '';
+          }
+        });
+
+        document.getElementById('pmCompletedDate').addEventListener('change', (e) => {
+          const statusSelect = document.getElementById('pmStatus');
+          if (e.target.value) {
+            statusSelect.value = 'completed';
+          } else if (statusSelect.value === 'completed') {
+            statusSelect.value = 'active';
           }
         });
 
@@ -2615,7 +2791,10 @@
           const gender = document.getElementById('pmGender').value;
           const admitDate = document.getElementById('pmAdmitDate').value;
           const completedDate = document.getElementById('pmCompletedDate').value;
-          const status = document.getElementById('pmStatus').value;
+          let status = document.getElementById('pmStatus').value;
+          if (completedDate && status === 'active') {
+            status = 'completed';
+          }
           const area = document.getElementById('pmArea').value.trim().replace(/^nhà\s*/i, '').trim();
           const symptoms = document.getElementById('pmSymptoms').value.trim();
           const diagnosis = document.getElementById('pmDiagnosis').value.trim();
