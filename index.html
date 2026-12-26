@@ -256,9 +256,43 @@
       scrollbar-width: none;
     }
 
-    /* Print styles for official Vietnamese medical report */
+    /* Print & Print Preview styles for official Vietnamese medical report */
     #printArea {
       display: none;
+    }
+    .print-sheet {
+      font-family: 'Times New Roman', Times, serif;
+      color: #0f172a;
+      background: #ffffff;
+      padding: 20px 22px;
+      border: 1.5px solid #0f172a;
+      border-radius: 2px;
+    }
+    #printPreviewBody table,
+    #printArea table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+    #printPreviewBody th,
+    #printPreviewBody td,
+    #printArea th,
+    #printArea td {
+      border: 1px solid #0f172a;
+      padding: 5px 7px;
+      font-size: 12.5px;
+      vertical-align: top;
+    }
+    #printPreviewBody th,
+    #printArea th {
+      background-color: #f1f5f9;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+    #printPreviewBody table.info-grid-table td,
+    #printArea table.info-grid-table td {
+      padding: 5px 8px;
+      font-size: 13px;
+      line-height: 1.45;
     }
     @media print {
       body {
@@ -275,23 +309,32 @@
         padding: 0;
         margin: 0;
       }
+      .print-sheet {
+        border: 1.5px solid #000000 !important;
+        padding: 14px 16px !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
       #printArea table {
-        border-collapse: collapse;
-        width: 100%;
+        border-collapse: collapse !important;
+        width: 100% !important;
       }
       #printArea th, #printArea td {
-        border: 1px solid #1e293b;
-        padding: 5px 7px;
-        font-size: 12px;
+        border: 1px solid #000000 !important;
+        padding: 5px 7px !important;
+        font-size: 12px !important;
       }
       #printArea th {
         background-color: #f1f5f9 !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
+      #printArea tr {
+        page-break-inside: avoid;
+      }
       @page {
         size: A4;
-        margin: 14mm 14mm 14mm 16mm;
+        margin: 12mm 12mm 12mm 14mm;
       }
     }
   </style>
@@ -2279,7 +2322,7 @@
             }).join('');
 
         return `
-          <div style="font-family:'Times New Roman', Times, serif; color:#0f172a; background:#fff; padding:20px; border-radius:12px;">
+          <div class="print-sheet">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; gap:16px;">
               <div style="text-align:center; width:46%;">
                 <div style="font-size:12px; font-weight:bold; text-transform:uppercase;">TRUNG TÂM BẢO TRỢ XÃ HỘI TÂN HIỆP</div>
@@ -2384,8 +2427,11 @@
               `;
             }).join('');
 
+        const statusLabel = p.status === 'completed' ? 'Kết thúc' : (p.status === 'paused' ? 'Tạm ngưng' : 'Đang tập');
+        const areaNum = String(p.area || '').replace(/^nhà\s*/i, '').trim() || '—';
+
         return `
-          <div style="font-family:'Times New Roman', Times, serif; color:#0f172a; background:#fff; padding:20px; border-radius:12px;">
+          <div class="print-sheet">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px;">
               <div style="text-align:center; width:46%;">
                 <div style="font-size:12px; font-weight:bold;">TRUNG TÂM BẢO TRỢ XÃ HỘI TÂN HIỆP</div>
@@ -2398,31 +2444,54 @@
               </div>
             </div>
 
-            <div style="text-align:center; margin:16px 0 12px;">
+            <div style="text-align:center; margin:14px 0 12px;">
               <div style="font-size:16px; font-weight:bold; text-transform:uppercase;">PHIẾU THEO DÕI VẬT LÝ TRỊ LIỆU – PHỤC HỒI CHỨC NĂNG</div>
-              <div style="font-size:12px; margin-top:3px;">Mã hồ sơ: ${escapeHtml(p.id)}</div>
+              <div style="font-size:12px; margin-top:3px;">Mã hồ sơ: ${escapeHtml(p.id)}${(p.episodes && p.episodes.length > 0) ? ` &nbsp;|&nbsp; Đợt ${p.episodes.length + 1}` : ''}</div>
             </div>
 
-            <div style="font-size:13px; line-height:1.6; margin-bottom:14px; border:1px solid #cbd5e1; padding:10px 12px;">
-              <div><strong>Họ và tên:</strong> ${escapeHtml(p.name)} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Năm sinh:</strong> ${p.birthYear || '—'} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Giới tính:</strong> ${escapeHtml(p.gender || '—')}</div>
-              <div><strong>Nhà:</strong> ${escapeHtml(String(p.area || '').replace(/^nhà\s*/i, '').trim() || '—')} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Ngày tháng nhập:</strong> ${formatDateVN(p.admitDate)} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Ngày hoàn thành:</strong> ${p.completedDate ? formatDateVN(p.completedDate) : '—'}</div>
-              <div><strong>Chẩn đoán ban đầu:</strong> ${escapeHtml(p.diagnosis || '—')}</div>
-              <div><strong>Triệu chứng:</strong> ${escapeHtml(p.symptoms || '—')}</div>
-              <div><strong>Tổng kết:</strong> ${sessions.length} buổi tập • ${totalTurns} lượt kỹ thuật${(p.episodes && p.episodes.length > 0) ? ` (Đang ở Đợt ${p.episodes.length + 1})` : ''}</div>
-              ${(p.episodes && p.episodes.length > 0) ? `<div style="margin-top:4px; font-size:12px;"><strong>Các đợt tập trước:</strong> ${p.episodes.map(ep => `Đợt ${ep.episodeNumber || 1} (${formatDateVN(ep.admitDate)} – ${formatDateVN(ep.completedDate)}: ${escapeHtml(ep.diagnosis || '')})`).join('; ')}</div>` : ''}
-            </div>
+            <table class="info-grid-table" style="width:100%; border-collapse:collapse; margin-bottom:14px;">
+              <tbody>
+                <tr>
+                  <td style="width:46%;"><strong>Họ và tên:</strong> ${escapeHtml(p.name)}</td>
+                  <td style="width:27%;"><strong>Năm sinh:</strong> ${p.birthYear || '—'}</td>
+                  <td style="width:27%;"><strong>Giới tính:</strong> ${escapeHtml(p.gender || '—')}</td>
+                </tr>
+                <tr>
+                  <td><strong>Nhà:</strong> ${escapeHtml(areaNum)} &nbsp;|&nbsp; <strong>Trạng thái:</strong> ${statusLabel}</td>
+                  <td><strong>Ngày nhập:</strong> ${formatDateVN(p.admitDate)}</td>
+                  <td><strong>Hoàn thành:</strong> ${p.completedDate ? formatDateVN(p.completedDate) : '—'}</td>
+                </tr>
+                <tr>
+                  <td colspan="3"><strong>Chẩn đoán ban đầu:</strong> ${escapeHtml(p.diagnosis || '—')}</td>
+                </tr>
+                <tr>
+                  <td colspan="3"><strong>Triệu chứng:</strong> ${escapeHtml(p.symptoms || '—')}</td>
+                </tr>
+                ${(p.episodes && p.episodes.length > 0) ? `
+                <tr>
+                  <td colspan="3"><strong>Các đợt tập trước:</strong> ${p.episodes.map(ep => `Đợt ${ep.episodeNumber || 1} (${formatDateVN(ep.admitDate)} – ${formatDateVN(ep.completedDate)}: ${escapeHtml(ep.diagnosis || '')})`).join('; ')}</td>
+                </tr>` : ''}
+              </tbody>
+            </table>
 
             <table style="width:100%; border-collapse:collapse;">
               <thead>
                 <tr>
-                  <th style="width:36px; text-align:center;">STT</th>
-                  <th style="width:90px; text-align:center;">Ngày tập</th>
+                  <th style="width:38px; text-align:center;">STT</th>
+                  <th style="width:92px; text-align:center;">Ngày tập</th>
                   <th style="text-align:left;">Kỹ thuật thực hiện</th>
-                  <th style="width:65px; text-align:center;">Số lượt</th>
+                  <th style="width:68px; text-align:center;">Số lượt</th>
                   <th style="text-align:left;">Diễn biến / Ghi chú</th>
                 </tr>
               </thead>
-              <tbody>${rows}</tbody>
+              <tbody>
+                ${rows}
+                <tr>
+                  <td colspan="3" style="text-align:center; font-weight:bold;">TỔNG CỘNG (${sessions.length} buổi tập)</td>
+                  <td style="text-align:center; font-weight:bold;">${totalTurns}</td>
+                  <td></td>
+                </tr>
+              </tbody>
             </table>
 
             <div style="display:flex; justify-content:space-between; margin-top:26px; text-align:center; font-size:12px;">
