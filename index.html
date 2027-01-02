@@ -883,8 +883,8 @@
           </div>
 
           <div>
-            <label for="pmArea" class="block text-xs font-bold text-slate-700 mb-1">Nhà (chỉ điền số) <span class="text-rose-500">*</span></label>
-            <input type="text" id="pmArea" inputmode="numeric" required placeholder="Ví dụ: 1, 2, 3..." class="input-3d w-full px-3.5 py-2 rounded-xl text-sm" />
+            <label for="pmArea" class="block text-xs font-bold text-slate-700 mb-1">Nhà / Khu (nhập số hoặc chữ) <span class="text-rose-500">*</span></label>
+            <input type="text" id="pmArea" required placeholder="Ví dụ: 1, 2A, Khu B, Y tế..." class="input-3d w-full px-3.5 py-2 rounded-xl text-sm" />
           </div>
 
           <div>
@@ -903,7 +903,13 @@
 
           <div>
             <label for="pmCompletedDate" class="block text-xs font-bold text-slate-700 mb-1">Ngày hoàn thành</label>
-            <input type="date" id="pmCompletedDate" class="input-3d w-full px-3.5 py-2 rounded-xl text-sm" />
+            <div class="flex items-center gap-1.5">
+              <input type="date" id="pmCompletedDate" class="input-3d flex-1 min-w-0 px-3 py-2 rounded-xl text-sm" />
+              <button type="button" id="btnClearCompletedDate" title="Xóa ngày hoàn thành" class="hidden btn-3d-rose px-2.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 items-center gap-1">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                <span>Xóa</span>
+              </button>
+            </div>
           </div>
 
           <div class="sm:col-span-2">
@@ -2281,6 +2287,19 @@
         }
       }
 
+      function updateClearCompletedBtn() {
+        const compInput = document.getElementById('pmCompletedDate');
+        const clearBtn = document.getElementById('btnClearCompletedDate');
+        if (!compInput || !clearBtn) return;
+        if (compInput.value) {
+          clearBtn.classList.remove('hidden');
+          clearBtn.classList.add('inline-flex');
+        } else {
+          clearBtn.classList.add('hidden');
+          clearBtn.classList.remove('inline-flex');
+        }
+      }
+
       function openPatientModal(patientId = null) {
         const isEdit = Boolean(patientId);
         if (isEdit && !requireAdmin('chỉnh sửa hồ sơ bệnh nhân')) return;
@@ -2298,6 +2317,7 @@
         document.getElementById('pmArea').value = p ? String(p.area || '').replace(/^nhà\s*/i, '').trim() : '';
         document.getElementById('pmSymptoms').value = p ? p.symptoms : '';
         document.getElementById('pmDiagnosis').value = p ? p.diagnosis : '';
+        updateClearCompletedBtn();
 
         openModal('patientModal');
         setTimeout(() => document.getElementById('pmName').focus(), 50);
@@ -2913,18 +2933,32 @@
           const compInput = document.getElementById('pmCompletedDate');
           if (e.target.value === 'completed' && !compInput.value) {
             compInput.value = getTodayStr();
-          } else if (e.target.value === 'active') {
+          } else if (e.target.value !== 'completed') {
             compInput.value = '';
           }
+          updateClearCompletedBtn();
         });
 
-        document.getElementById('pmCompletedDate').addEventListener('change', (e) => {
+        const handleCompletedDateChange = (e) => {
           const statusSelect = document.getElementById('pmStatus');
           if (e.target.value) {
             statusSelect.value = 'completed';
           } else if (statusSelect.value === 'completed') {
             statusSelect.value = 'active';
           }
+          updateClearCompletedBtn();
+        };
+        document.getElementById('pmCompletedDate').addEventListener('change', handleCompletedDateChange);
+        document.getElementById('pmCompletedDate').addEventListener('input', handleCompletedDateChange);
+
+        document.getElementById('btnClearCompletedDate').addEventListener('click', () => {
+          const compInput = document.getElementById('pmCompletedDate');
+          const statusSelect = document.getElementById('pmStatus');
+          compInput.value = '';
+          if (statusSelect.value === 'completed') {
+            statusSelect.value = 'active';
+          }
+          updateClearCompletedBtn();
         });
 
         // Patient Form Submit
